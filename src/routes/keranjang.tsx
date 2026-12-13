@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Minus, Plus, Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +13,7 @@ import { IdChip } from "@/components/site/IdChip";
 import { useCart } from "@/lib/cart";
 import { cabangQuery } from "@/lib/katalog";
 import { formatRupiah } from "@/lib/format";
-import { supabase } from "@/integrations/supabase/client";
+import { buatPesananOnline } from "@/lib/toko.functions";
 import { JASA_INSTALASI, type JasaInstalasi } from "@/lib/instalasi";
 
 export const Route = createFileRoute("/keranjang")({
@@ -31,30 +32,12 @@ export const Route = createFileRoute("/keranjang")({
 
 const METODE = ["Transfer Bank", "QRIS", "Kartu Kredit", "Debit"] as const;
 
-type PesananBaru = {
-  p_nama: string;
-  p_no_hp: string;
-  p_email: string;
-  p_alamat: string;
-  p_kota: string;
-  p_id_cabang: string;
-  p_metode: string;
-  p_items: { id_produk: string; jumlah: number }[];
-  p_jasa_instalasi: string[];
-};
-
 function KeranjangPage() {
   const { items, total, setJumlah, remove, clear } = useCart();
   const { data: cabang } = useQuery(cabangQuery);
-  // Memanggil fungsi database langsung dari browser; validasi, harga, dan stok diurus di database.
-  const pesanan = useMutation({
-    mutationFn: async (input: PesananBaru) => {
-      const { data, error } = await supabase.rpc("buat_penjualan_dengan_instalasi", input);
-      if (error) throw new Error(error.message);
-      return data;
-    },
-  });
-  const [idSelesai, setIdSelesai] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const kirim = useServerFn(buatPesananOnline);
+  const pesanan = useMutation({ mutationFn: kirim });
   const loading = pesanan.isPending;
   const [jasaInstalasi, setJasaInstalasi] = useState<JasaInstalasi[]>([]);
   const [form, setForm] = useState({
@@ -73,21 +56,17 @@ function KeranjangPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const id = await pesanan.mutateAsync({
-        p_nama: form.nama.trim(),
-        p_no_hp: form.no_hp.trim(),
-        p_email: form.email.trim(),
-        p_alamat: form.alamat.trim(),
-        p_kota: form.kota.trim(),
-        p_id_cabang: form.id_cabang,
-        p_metode: form.metode,
-        p_items: items.map((i) => ({ id_produk: i.id_produk, jumlah: i.jumlah })),
-        p_jasa_instalasi: jasaInstalasi,
+      const res = await pesanan.mutateAsync({
+        data: { ...form, jasa_instalasi: jasaInstalasi, items: items.map((i) => ({ id_produk: i.id_produk, jumlah: i.jumlah })) },
       });
-      setIdSelesai(id);
+      if (!res.ok) {
+        toast.error(res.pesan);
+        return;
+      }
+      await navigate({ to: "/pesanan/$id", params: { id: res.id_penjualan } });
       clear();
     } catch (err) {
-      toast.error(`Gagal membuat pesanan: ${(err as Error).message}`);
+      toast.error("Data belum lengkap atau tidak valid. Periksa kembali formulir.");
       console.error(err);
     }
   }
@@ -98,13 +77,7 @@ function KeranjangPage() {
         <p className="eyebrow">penjualan + detail_penjualan</p>
         <h1 className="mt-1 text-4xl font-black">Keranjang</h1>
 
-        {idSelesai ? (
-          <div className="surface-card mt-8 p-12 text-center">
-            <p className="text-lg font-semibold">Pesanan berhasil dibuat.</p>
-            <p className="mt-2">Nomor pesanan: <span className="font-mono">{idSelesai}</span></p>
-            <Button asChild className="mt-4"><Link to="/produk">Belanja lagi</Link></Button>
-          </div>
-        ) : items.length === 0 ? (
+        {items.length === 0 ? (
           <div className="surface-card mt-8 p-12 text-center">
             <p className="text-lg">Keranjang masih kosong.</p>
             <Button asChild className="mt-4"><Link to="/produk">Mulai belanja</Link></Button>
