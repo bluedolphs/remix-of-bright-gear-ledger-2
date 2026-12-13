@@ -20,6 +20,7 @@ export type TransaksiPenjualan = {
   metode_pembayaran: string;
   status: string;
   total: Num;
+  jasa_instalasi?: string[];
   detail_penjualan: { id_detail_penjualan: string; id_produk: string; jumlah: number; harga_satuan: Num; subtotal: Num; produk: Nama<"nama_produk"> }[];
 };
 
@@ -58,12 +59,14 @@ export function laporanPenjualan(d: { transaksi: TransaksiPenjualan[]; perCabang
         { label: "kanal", lebar: 9 }, { label: "metode_pembayaran", lebar: 18 },
         { label: "status", lebar: 12 }, { label: "jumlah_barang", tipe: "angka", lebar: 13, jumlahkan: true },
         { label: "total", tipe: "rupiah", jumlahkan: true },
+        { label: "jasa_instalasi", lebar: 40 },
       ],
       baris: transaksi.map((t) => [
         t.id_penjualan, keJamJakarta(t.tanggal), t.id_pelanggan, t.pelanggan?.nama_pelanggan ?? null,
         t.id_cabang, t.cabang?.nama_cabang ?? null, t.id_karyawan, t.karyawan?.nama_karyawan ?? null,
         t.kanal, t.metode_pembayaran, t.status,
         t.detail_penjualan.reduce((s, x) => s + x.jumlah, 0), n(t.total),
+        t.jasa_instalasi?.join(", ") || "Tanpa instalasi",
       ]),
     },
     {

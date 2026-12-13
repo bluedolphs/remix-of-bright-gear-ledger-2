@@ -23,6 +23,7 @@ export type Database = {
           nama_cabang: string
           telepon: string | null
         }
+        ComputedFields: never
         Insert: {
           alamat: string
           id_cabang: string
@@ -50,13 +51,14 @@ export type Database = {
           jumlah: number
           subtotal: number | null
         }
+        ComputedFields: never
         Insert: {
           harga_satuan: number
           id_detail_pembelian?: string
           id_pembelian: string
           id_produk: string
           jumlah: number
-          subtotal?: number | null
+          subtotal?: never
         }
         Update: {
           harga_satuan?: number
@@ -64,7 +66,7 @@ export type Database = {
           id_pembelian?: string
           id_produk?: string
           jumlah?: number
-          subtotal?: number | null
+          subtotal?: never
         }
         Relationships: [
           {
@@ -120,13 +122,14 @@ export type Database = {
           jumlah: number
           subtotal: number | null
         }
+        ComputedFields: never
         Insert: {
           harga_satuan: number
           id_detail_penjualan?: string
           id_penjualan: string
           id_produk: string
           jumlah: number
-          subtotal?: number | null
+          subtotal?: never
         }
         Update: {
           harga_satuan?: number
@@ -134,7 +137,7 @@ export type Database = {
           id_penjualan?: string
           id_produk?: string
           jumlah?: number
-          subtotal?: number | null
+          subtotal?: never
         }
         Relationships: [
           {
@@ -192,6 +195,7 @@ export type Database = {
           no_hp: string | null
           tanggal_masuk: string
         }
+        ComputedFields: never
         Insert: {
           email?: string | null
           gaji: number
@@ -249,6 +253,7 @@ export type Database = {
           id_kategori: string
           nama_kategori: string
         }
+        ComputedFields: never
         Insert: {
           deskripsi?: string | null
           id_kategori: string
@@ -267,6 +272,7 @@ export type Database = {
           nama_merek: string
           negara_asal: string | null
         }
+        ComputedFields: never
         Insert: {
           id_merek: string
           nama_merek: string
@@ -289,6 +295,7 @@ export type Database = {
           no_hp: string
           tanggal_daftar: string
         }
+        ComputedFields: never
         Insert: {
           alamat?: string | null
           email?: string | null
@@ -319,6 +326,7 @@ export type Database = {
           tanggal: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           id_cabang: string
           id_karyawan?: string | null
@@ -402,17 +410,20 @@ export type Database = {
           id_karyawan: string | null
           id_pelanggan: string
           id_penjualan: string
+          jasa_instalasi: string[]
           kanal: string
           metode_pembayaran: string
           status: string
           tanggal: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           id_cabang: string
           id_karyawan?: string | null
           id_pelanggan: string
           id_penjualan?: string
+          jasa_instalasi?: string[]
           kanal?: string
           metode_pembayaran: string
           status?: string
@@ -424,6 +435,7 @@ export type Database = {
           id_karyawan?: string | null
           id_pelanggan?: string
           id_penjualan?: string
+          jasa_instalasi?: string[]
           kanal?: string
           metode_pembayaran?: string
           status?: string
@@ -503,6 +515,7 @@ export type Database = {
           nama_produk: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           deskripsi?: string | null
           gambar_url?: string | null
@@ -566,6 +579,7 @@ export type Database = {
           id_produk: string
           jumlah: number
         }
+        ComputedFields: never
         Insert: {
           id_cabang: string
           id_produk: string
@@ -651,6 +665,7 @@ export type Database = {
           nama_supplier: string
           telepon: string | null
         }
+        ComputedFields: never
         Insert: {
           alamat?: string | null
           email?: string | null
@@ -675,6 +690,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -704,6 +720,7 @@ export type Database = {
           status: string | null
           total_stok: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_kinerja_karyawan: {
@@ -715,6 +732,7 @@ export type Database = {
           nama_karyawan: string | null
           total_penjualan: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_pelanggan_teratas: {
@@ -725,6 +743,7 @@ export type Database = {
           nama_pelanggan: string | null
           total_belanja: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_pembelian_per_supplier: {
@@ -734,6 +753,7 @@ export type Database = {
           nama_supplier: string | null
           total_pembelian: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_penjualan_per_bulan: {
@@ -742,6 +762,7 @@ export type Database = {
           jumlah_transaksi: number | null
           total_omzet: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_penjualan_per_cabang: {
@@ -752,6 +773,7 @@ export type Database = {
           nama_cabang: string | null
           total_omzet: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_produk_terlaris: {
@@ -762,6 +784,7 @@ export type Database = {
           total_pendapatan: number | null
           total_terjual: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_stok_menipis: {
@@ -772,6 +795,7 @@ export type Database = {
           nama_cabang: string | null
           nama_produk: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_stok_per_cabang: {
@@ -782,6 +806,7 @@ export type Database = {
           nama_cabang: string | null
           nama_produk: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -792,6 +817,20 @@ export type Database = {
           p_id_karyawan: string
           p_id_supplier: string
           p_items: Json
+        }
+        Returns: string
+      }
+      buat_penjualan_dengan_instalasi: {
+        Args: {
+          p_alamat: string
+          p_email: string
+          p_id_cabang: string
+          p_items: Json
+          p_jasa_instalasi: string[]
+          p_kota: string
+          p_metode: string
+          p_nama: string
+          p_no_hp: string
         }
         Returns: string
       }

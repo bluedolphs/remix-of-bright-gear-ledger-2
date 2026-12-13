@@ -79,6 +79,7 @@ function Page() {
           { key: "pelanggan", label: "id_pelanggan", render: (r) => <span className="flex items-center gap-1.5"><IdChip id={r.id_pelanggan} />{r.pelanggan?.nama_pelanggan}</span> },
           { key: "id_cabang", label: "id_cabang", render: (r) => <IdChip id={r.id_cabang} /> },
           { key: "kanal", label: "kanal" },
+          { key: "jasa_instalasi", label: "Jasa instalasi", render: (r) => r.jasa_instalasi.length ? r.jasa_instalasi.join(", ") : "Tanpa instalasi" },
           { key: "detail", label: "detail", render: (r) => (
             <span className="flex flex-wrap gap-1">{r.detail_penjualan.map((d) => <IdChip key={d.id_detail_penjualan} id={`${d.id_produk}×${d.jumlah}`} />)}</span>
           ) },

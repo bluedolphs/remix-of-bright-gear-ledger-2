@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { useCart } from "@/lib/cart";
 import { cabangQuery } from "@/lib/katalog";
 import { formatRupiah } from "@/lib/format";
 import { buatPesananOnline } from "@/lib/toko.functions";
+import { JASA_INSTALASI, type JasaInstalasi } from "@/lib/instalasi";
 
 export const Route = createFileRoute("/keranjang")({
   head: () => ({
@@ -36,7 +37,9 @@ function KeranjangPage() {
   const { data: cabang } = useQuery(cabangQuery);
   const navigate = useNavigate();
   const kirim = useServerFn(buatPesananOnline);
-  const [loading, setLoading] = useState(false);
+  const pesanan = useMutation({ mutationFn: kirim });
+  const loading = pesanan.isPending;
+  const [jasaInstalasi, setJasaInstalasi] = useState<JasaInstalasi[]>([]);
   const [form, setForm] = useState({
     nama: "",
     no_hp: "",
@@ -52,10 +55,9 @@ function KeranjangPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     try {
-      const res = await kirim({
-        data: { ...form, items: items.map((i) => ({ id_produk: i.id_produk, jumlah: i.jumlah })) },
+      const res = await pesanan.mutateAsync({
+        data: { ...form, jasa_instalasi: jasaInstalasi, items: items.map((i) => ({ id_produk: i.id_produk, jumlah: i.jumlah })) },
       });
       if (!res.ok) {
         toast.error(res.pesan);
@@ -66,8 +68,6 @@ function KeranjangPage() {
     } catch (err) {
       toast.error("Data belum lengkap atau tidak valid. Periksa kembali formulir.");
       console.error(err);
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -140,6 +140,18 @@ function KeranjangPage() {
                   </SelectContent>
                 </Select>
               </div>
+              <fieldset className="space-y-3 rounded-md border bg-muted/40 p-4">
+                <legend className="px-1 font-semibold">Jasa instalasi (opsional)</legend>
+                <p className="text-sm text-muted-foreground">Pilih layanan yang dibutuhkan. Biaya belum termasuk total barang dan akan dikonfirmasi cabang sebelum pemasangan.</p>
+                {JASA_INSTALASI.map((jasa) => (
+                  <label key={jasa} className="flex cursor-pointer items-center gap-3 rounded-md border bg-card p-3 text-sm">
+                    <input type="checkbox" className="size-4 accent-primary" checked={jasaInstalasi.includes(jasa)} disabled={loading}
+                      onChange={(e) => setJasaInstalasi((prev) => e.target.checked ? [...prev, jasa] : prev.filter((x) => x !== jasa))} />
+                    <Wrench className="size-4 text-primary" />{jasa}
+                  </label>
+                ))}
+                <p className="text-xs text-muted-foreground">Tidak memilih layanan? Pesanan diproses tanpa instalasi.</p>
+              </fieldset>
               <Button type="submit" variant="hero" size="xl" className="w-full" disabled={loading}>
                 {loading ? "Memproses..." : `Buat pesanan · ${formatRupiah(total)}`}
               </Button>

@@ -9,3 +9,6 @@
 - [x] Tambahkan master tax dan relasi PPN pada salinan Excel kiriman; periksa rumus dan data asli.
 - [x] Tambahkan halaman jasa instalasi dan akses dari beranda serta menu website.
 - [x] Hapus tulisan prototype, tugas basis data, dan data contoh; periksa tampilan dan navigasi.
+- [ ] Simpan pilihan instalasi dari checkout dan tampilkan di konfirmasi serta penjualan admin.
+- [ ] Uji checkout dengan dan tanpa instalasi.
+- [ ] Terapkan tarif per layanan setelah pemilik memberikan nominal AC, TV, dan mesin cuci.

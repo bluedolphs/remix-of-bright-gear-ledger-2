@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { jasaInstalasiSchema } from "@/lib/instalasi";
 
 const pesananSchema = z.object({
   nama: z.string().trim().min(2).max(100),
@@ -9,6 +10,7 @@ const pesananSchema = z.object({
   kota: z.string().trim().min(2).max(60),
   id_cabang: z.string().regex(/^CBG\d{2}$/),
   metode: z.enum(["Transfer Bank", "QRIS", "Kartu Kredit", "Debit"]),
+  jasa_instalasi: jasaInstalasiSchema,
   items: z
     .array(z.object({ id_produk: z.string().regex(/^PRD\d{3,}$/), jumlah: z.number().int().min(1).max(20) }))
     .min(1)
@@ -22,7 +24,7 @@ export const buatPesananOnline = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => pesananSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: id, error } = await supabaseAdmin.rpc("buat_penjualan_online", {
+    const { data: id, error } = await supabaseAdmin.rpc("buat_penjualan_dengan_instalasi", {
       p_nama: data.nama,
       p_no_hp: data.no_hp,
       p_email: data.email,
@@ -31,6 +33,7 @@ export const buatPesananOnline = createServerFn({ method: "POST" })
       p_id_cabang: data.id_cabang,
       p_metode: data.metode,
       p_items: data.items,
+      p_jasa_instalasi: data.jasa_instalasi,
     });
     if (error) {
       return { ok: false as const, pesan: error.message };
@@ -46,7 +49,7 @@ export const ambilPesanan = createServerFn({ method: "GET" })
     const { data: pj, error } = await supabaseAdmin
       .from("penjualan")
       .select(
-        "id_penjualan, tanggal, kanal, metode_pembayaran, status, total, id_pelanggan, id_cabang, cabang(nama_cabang, kota), pelanggan(nama_pelanggan), detail_penjualan(id_detail_penjualan, id_produk, jumlah, harga_satuan, subtotal, produk(nama_produk))",
+        "id_penjualan, tanggal, kanal, metode_pembayaran, status, total, jasa_instalasi, id_pelanggan, id_cabang, cabang(nama_cabang, kota), pelanggan(nama_pelanggan), detail_penjualan(id_detail_penjualan, id_produk, jumlah, harga_satuan, subtotal, produk(nama_produk))",
       )
       .eq("id_penjualan", data.id)
       .eq("kanal", "Online")
@@ -60,6 +63,7 @@ export const ambilPesanan = createServerFn({ method: "GET" })
       metode_pembayaran: pj.metode_pembayaran,
       status: pj.status,
       total: Number(pj.total),
+      jasa_instalasi: pj.jasa_instalasi,
       id_pelanggan: pj.id_pelanggan,
       nama_depan: namaDepan,
       id_cabang: pj.id_cabang,

@@ -71,6 +71,15 @@ function PesananPage() {
             <span className="font-semibold">Total</span>
             <span className="price-tag text-2xl">{formatRupiah(p.total)}</span>
           </div>
+          <div className="border-t p-6">
+            <h2 className="text-lg font-extrabold">Jasa instalasi</h2>
+            {p.jasa_instalasi.length > 0 ? (
+              <>
+                <ul className="mt-3 list-inside list-disc space-y-1 text-sm">{p.jasa_instalasi.map((jasa) => <li key={jasa}>{jasa}</li>)}</ul>
+                <p className="mt-3 text-sm text-muted-foreground">Pilihan instalasi sudah tercatat. Biaya belum termasuk total barang; cabang akan mengonfirmasi biaya dan jadwal sebelum pemasangan.</p>
+              </>
+            ) : <p className="mt-3 text-sm text-muted-foreground">Tanpa jasa instalasi.</p>}
+          </div>
         </div>
         <div className="mt-6 text-center">
           <Button asChild variant="outline"><Link to="/produk">Belanja lagi</Link></Button>

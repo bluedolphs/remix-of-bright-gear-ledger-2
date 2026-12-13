@@ -10,6 +10,11 @@ const jual = (id: string, status: string, total: number): TransaksiPenjualan => 
 });
 
 describe("Ekspor Excel laporan", () => {
+  it("menyertakan instalasi yang dipilih pada transaksi", () => {
+    const [transaksi] = laporanPenjualan({ transaksi: [{ ...jual("PJL0001", "Selesai", 1000), jasa_instalasi: ["Instalasi TV"] }], perCabang: [], perBulan: [], terlaris: [] });
+    expect(transaksi?.baris[0]?.[13]).toBe("Instalasi TV");
+    expect(transaksi?.baris[0]?.[12]).toBe(1000);
+  });
   it("total penjualan tidak menghitung transaksi Dibatalkan (sama seperti view laporan)", () => {
     const [transaksi] = laporanPenjualan({ transaksi: [jual("PJL0002", "Dibatalkan", 500), jual("PJL0001", "Selesai", 1000)], perCabang: [], perBulan: [], terlaris: [] });
     const rows = keSheetData(transaksi!, "x");
