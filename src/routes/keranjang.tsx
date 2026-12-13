@@ -1,87 +1,191 @@
--- Jalankan seluruh isi file ini sekali di SQL editor
-ALTER TABLE public.penjualan
-  ADD COLUMN IF NOT EXISTS jasa_instalasi text[] NOT NULL DEFAULT '{}';
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Minus, Plus, Trash2, Wrench } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SiteLayout } from "@/components/site/SiteLayout";
+import { IdChip } from "@/components/site/IdChip";
+import { useCart } from "@/lib/cart";
+import { cabangQuery } from "@/lib/katalog";
+import { formatRupiah } from "@/lib/format";
+import { supabase } from "@/integrations/supabase/client";
+import { JASA_INSTALASI, type JasaInstalasi } from "@/lib/instalasi";
 
-CREATE OR REPLACE FUNCTION public.buat_penjualan_online(
-  p_nama TEXT, p_no_hp TEXT, p_email TEXT, p_alamat TEXT, p_kota TEXT,
-  p_id_cabang TEXT, p_metode TEXT, p_items JSONB)
-RETURNS TEXT LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE
-  v_pelanggan TEXT;
-  v_penjualan TEXT;
-  v_item JSONB;
-  v_stok INT;
-BEGIN
-  IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
-    RAISE EXCEPTION 'Keranjang kosong';
-  END IF;
+export const Route = createFileRoute("/keranjang")({
+  head: () => ({
+    meta: [
+      { title: "Keranjang & Checkout — Nusa Elektronika" },
+      { name: "description", content: "Periksa keranjang belanja dan selesaikan pesanan online." },
+      { property: "og:title", content: "Keranjang & Checkout — Nusa Elektronika" },
+      { property: "og:description", content: "Periksa keranjang belanja dan selesaikan pesanan online." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: KeranjangPage,
+});
 
-  SELECT id_pelanggan INTO v_pelanggan FROM public.pelanggan WHERE no_hp = p_no_hp;
-  IF v_pelanggan IS NULL THEN
-    INSERT INTO public.pelanggan (nama_pelanggan, no_hp, email, alamat, kota)
-    VALUES (p_nama, p_no_hp, p_email, p_alamat, p_kota)
-    RETURNING id_pelanggan INTO v_pelanggan;
-  END IF;
+const METODE = ["Transfer Bank", "QRIS", "Kartu Kredit", "Debit"] as const;
 
-  INSERT INTO public.penjualan (id_pelanggan, id_cabang, kanal, metode_pembayaran, status)
-  VALUES (v_pelanggan, p_id_cabang, 'Online', p_metode, 'Diproses')
-  RETURNING id_penjualan INTO v_penjualan;
+type PesananBaru = {
+  p_nama: string;
+  p_no_hp: string;
+  p_email: string;
+  p_alamat: string;
+  p_kota: string;
+  p_id_cabang: string;
+  p_metode: string;
+  p_items: { id_produk: string; jumlah: number }[];
+  p_jasa_instalasi: string[];
+};
 
-  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
-    SELECT jumlah INTO v_stok FROM public.stok
-     WHERE id_cabang = p_id_cabang AND id_produk = v_item->>'id_produk' FOR UPDATE;
-    IF COALESCE(v_stok, 0) < (v_item->>'jumlah')::INT THEN
-      RAISE EXCEPTION 'Stok produk % di cabang % tidak cukup', v_item->>'id_produk', p_id_cabang;
-    END IF;
-    INSERT INTO public.detail_penjualan (id_penjualan, id_produk, jumlah, harga_satuan)
-    SELECT v_penjualan, p.id_produk, (v_item->>'jumlah')::INT, p.harga_jual
-      FROM public.produk p WHERE p.id_produk = v_item->>'id_produk' AND p.status = 'Aktif';
-  END LOOP;
+function KeranjangPage() {
+  const { items, total, setJumlah, remove, clear } = useCart();
+  const { data: cabang } = useQuery(cabangQuery);
+  // Memanggil fungsi database langsung dari browser; validasi, harga, dan stok diurus di database.
+  const pesanan = useMutation({
+    mutationFn: async (input: PesananBaru) => {
+      const { data, error } = await supabase.rpc("buat_penjualan_dengan_instalasi", input);
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+  const [idSelesai, setIdSelesai] = useState<string | null>(null);
+  const loading = pesanan.isPending;
+  const [jasaInstalasi, setJasaInstalasi] = useState<JasaInstalasi[]>([]);
+  const [form, setForm] = useState({
+    nama: "",
+    no_hp: "",
+    email: "",
+    alamat: "",
+    kota: "",
+    id_cabang: "CBG01",
+    metode: "Transfer Bank" as (typeof METODE)[number],
+  });
 
-  RETURN v_penjualan;
-END $$;
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
 
-REVOKE ALL ON FUNCTION public.buat_penjualan_online(text,text,text,text,text,text,text,jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.buat_penjualan_online(text,text,text,text,text,text,text,jsonb) TO service_role;
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      const id = await pesanan.mutateAsync({
+        p_nama: form.nama.trim(),
+        p_no_hp: form.no_hp.trim(),
+        p_email: form.email.trim(),
+        p_alamat: form.alamat.trim(),
+        p_kota: form.kota.trim(),
+        p_id_cabang: form.id_cabang,
+        p_metode: form.metode,
+        p_items: items.map((i) => ({ id_produk: i.id_produk, jumlah: i.jumlah })),
+        p_jasa_instalasi: jasaInstalasi,
+      });
+      setIdSelesai(id);
+      clear();
+    } catch (err) {
+      toast.error(`Gagal membuat pesanan: ${(err as Error).message}`);
+      console.error(err);
+    }
+  }
 
-CREATE OR REPLACE FUNCTION public.buat_penjualan_dengan_instalasi(p_nama text, p_no_hp text, p_email text, p_alamat text, p_kota text, p_id_cabang text, p_metode text, p_items jsonb, p_jasa_instalasi text[])
-RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_id text;
-BEGIN
-  -- Fungsi ini bisa dipanggil pengunjung, jadi semua masukan diperiksa di sini
-  IF coalesce(length(trim(p_nama)), 0) NOT BETWEEN 2 AND 100
-     OR coalesce(p_no_hp, '') !~ '^0[0-9]{8,13}$' THEN
-    RAISE EXCEPTION 'Nama atau nomor HP tidak valid (HP diawali 0, 9-14 digit)';
-  END IF;
-  IF coalesce(length(p_email), 0) > 150 OR coalesce(p_email, '') !~ '^[^@ ]+@[^@ ]+[.][^@ ]+$'
-     OR coalesce(length(trim(p_alamat)), 0) NOT BETWEEN 5 AND 250
-     OR coalesce(length(trim(p_kota)), 0) NOT BETWEEN 2 AND 60 THEN
-    RAISE EXCEPTION 'Email, alamat, atau kota tidak valid';
-  END IF;
-  IF p_metode IS NULL OR p_metode NOT IN ('Transfer Bank','QRIS','Kartu Kredit','Debit') THEN
-    RAISE EXCEPTION 'Metode pembayaran tidak valid';
-  END IF;
-  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 30 THEN
-    RAISE EXCEPTION 'Keranjang tidak valid';
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM jsonb_array_elements(p_items) i
-    LEFT JOIN public.produk p ON p.id_produk = i->>'id_produk' AND p.status = 'Aktif'
-    WHERE p.id_produk IS NULL OR coalesce(i->>'jumlah', '') !~ '^([1-9]|1[0-9]|20)$'
-  ) THEN
-    RAISE EXCEPTION 'Produk tidak tersedia atau jumlah tidak valid';
-  END IF;
-  IF p_jasa_instalasi IS NULL OR NOT (p_jasa_instalasi <@ ARRAY['Instalasi AC','Instalasi TV','Instalasi Mesin Cuci']::text[])
-     OR cardinality(p_jasa_instalasi) > 3 OR array_position(p_jasa_instalasi, NULL) IS NOT NULL THEN
-    RAISE EXCEPTION 'Pilihan instalasi tidak valid';
-  END IF;
+  return (
+    <SiteLayout>
+      <div className="mx-auto max-w-7xl px-4 py-10">
+        <p className="eyebrow">penjualan + detail_penjualan</p>
+        <h1 className="mt-1 text-4xl font-black">Keranjang</h1>
 
-  v_id := public.buat_penjualan_online(p_nama,p_no_hp,p_email,p_alamat,p_kota,p_id_cabang,p_metode,p_items);
-  UPDATE public.penjualan SET jasa_instalasi = ARRAY(SELECT DISTINCT unnest(p_jasa_instalasi)) WHERE id_penjualan = v_id;
-  RETURN v_id;
-END $$;
+        {idSelesai ? (
+          <div className="surface-card mt-8 p-12 text-center">
+            <p className="text-lg font-semibold">Pesanan berhasil dibuat.</p>
+            <p className="mt-2">Nomor pesanan: <span className="font-mono">{idSelesai}</span></p>
+            <Button asChild className="mt-4"><Link to="/produk">Belanja lagi</Link></Button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="surface-card mt-8 p-12 text-center">
+            <p className="text-lg">Keranjang masih kosong.</p>
+            <Button asChild className="mt-4"><Link to="/produk">Mulai belanja</Link></Button>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_420px]">
+            <div className="surface-card divide-y">
+              {items.map((i) => (
+                <div key={i.id_produk} className="flex items-center gap-4 p-4">
+                  <img src={i.gambar_url ?? ""} alt="" width={816} height={816} className="size-20 rounded-md object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <IdChip id={i.id_produk} />
+                    <p className="mt-1 truncate font-semibold">{i.nama_produk}</p>
+                    <p className="text-sm text-muted-foreground">{formatRupiah(i.harga_jual)} / unit</p>
+                  </div>
+                  <div className="flex items-center rounded-md border">
+                    <Button variant="ghost" size="icon" aria-label="Kurangi" onClick={() => setJumlah(i.id_produk, i.jumlah - 1)}><Minus /></Button>
+                    <span className="w-8 text-center font-mono text-sm">{i.jumlah}</span>
+                    <Button variant="ghost" size="icon" aria-label="Tambah" onClick={() => setJumlah(i.id_produk, Math.min(20, i.jumlah + 1))}><Plus /></Button>
+                  </div>
+                  <p className="w-32 text-right font-semibold">{formatRupiah(i.harga_jual * i.jumlah)}</p>
+                  <Button variant="ghost" size="icon" aria-label="Hapus" onClick={() => remove(i.id_produk)}><Trash2 /></Button>
+                </div>
+              ))}
+              <div className="flex items-center justify-between p-4">
+                <span className="text-muted-foreground">Total</span>
+                <span className="price-tag text-2xl">{formatRupiah(total)}</span>
+              </div>
+            </div>
 
-REVOKE ALL ON FUNCTION public.buat_penjualan_dengan_instalasi(text,text,text,text,text,text,text,jsonb,text[]) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.buat_penjualan_dengan_instalasi(text,text,text,text,text,text,text,jsonb,text[]) TO anon, authenticated, service_role;
-
-NOTIFY pgrst, 'reload schema';
+            <form onSubmit={onSubmit} className="surface-card space-y-4 p-6">
+              <h2 className="text-xl font-extrabold">Data pemesan</h2>
+              <p className="text-sm text-muted-foreground">
+                Disimpan ke tabel <span className="font-mono">pelanggan</span>. Jika nomor HP sudah terdaftar, ID pelanggan lama dipakai.
+              </p>
+              <div className="space-y-1.5"><Label htmlFor="nama">Nama lengkap</Label><Input id="nama" required value={form.nama} onChange={set("nama")} /></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5"><Label htmlFor="hp">No. HP</Label><Input id="hp" required placeholder="08xxxxxxxxxx" value={form.no_hp} onChange={set("no_hp")} /></div>
+                <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" type="email" required value={form.email} onChange={set("email")} /></div>
+              </div>
+              <div className="space-y-1.5"><Label htmlFor="alamat">Alamat pengiriman</Label><Input id="alamat" required value={form.alamat} onChange={set("alamat")} /></div>
+              <div className="space-y-1.5"><Label htmlFor="kota">Kota</Label><Input id="kota" required value={form.kota} onChange={set("kota")} /></div>
+              <div className="space-y-1.5">
+                <Label>Dikirim dari cabang</Label>
+                <Select value={form.id_cabang} onValueChange={(v) => setForm((f) => ({ ...f, id_cabang: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(cabang ?? []).map((c) => (
+                      <SelectItem key={c.id_cabang} value={c.id_cabang}>{c.id_cabang} · {c.nama_cabang}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Metode pembayaran</Label>
+                <Select value={form.metode} onValueChange={(v) => setForm((f) => ({ ...f, metode: v as (typeof METODE)[number] }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {METODE.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <fieldset className="space-y-3 rounded-md border bg-muted/40 p-4">
+                <legend className="px-1 font-semibold">Jasa instalasi (opsional)</legend>
+                <p className="text-sm text-muted-foreground">Pilih layanan yang dibutuhkan. Biaya belum termasuk total barang dan akan dikonfirmasi cabang sebelum pemasangan.</p>
+                {JASA_INSTALASI.map((jasa) => (
+                  <label key={jasa} className="flex cursor-pointer items-center gap-3 rounded-md border bg-card p-3 text-sm">
+                    <input type="checkbox" className="size-4 accent-primary" checked={jasaInstalasi.includes(jasa)} disabled={loading}
+                      onChange={(e) => setJasaInstalasi((prev) => e.target.checked ? [...prev, jasa] : prev.filter((x) => x !== jasa))} />
+                    <Wrench className="size-4 text-primary" />{jasa}
+                  </label>
+                ))}
+                <p className="text-xs text-muted-foreground">Tidak memilih layanan? Pesanan diproses tanpa instalasi.</p>
+              </fieldset>
+              <Button type="submit" variant="hero" size="xl" className="w-full" disabled={loading}>
+                {loading ? "Memproses..." : `Buat pesanan · ${formatRupiah(total)}`}
+              </Button>
+            </form>
+          </div>
+        )}
+      </div>
+    </SiteLayout>
+  );
+}
