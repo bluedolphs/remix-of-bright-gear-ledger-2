@@ -35,7 +35,7 @@ export const Route = createFileRoute("/keranjang")({
 
 const METODE = ["Transfer Bank", "QRIS", "Kartu Kredit", "Debit"] as const;
 
-type CheckoutPayload = {
+type CheckoutInput = {
   nama: string;
   no_hp: string;
   email: string;
@@ -44,37 +44,101 @@ type CheckoutPayload = {
   id_cabang: string;
   metode: (typeof METODE)[number];
   jasa_instalasi: JasaInstalasi[];
-  items: { id_produk: string; jumlah: number }[];
+  items: { id_produk: string; jumlah: number; harga_jual: number }[];
 };
 
-async function kirimPesananRpc(data: CheckoutPayload): Promise<
+async function simpanPesananLangsung(data: CheckoutInput): Promise<
   | { ok: true; id_penjualan: string }
   | { ok: false; pesan: string }
 > {
-  const { data: id, error } = await supabase.rpc("buat_penjualan_dengan_instalasi", {
-    p_nama: data.nama.trim(),
-    p_no_hp: data.no_hp.trim(),
-    p_email: data.email.trim(),
-    p_alamat: data.alamat.trim(),
-    p_kota: data.kota.trim(),
-    p_id_cabang: data.id_cabang,
-    p_metode: data.metode,
-    p_items: data.items,
-    p_jasa_instalasi: data.jasa_instalasi,
-  });
+  const nama = data.nama.trim();
+  const noHp = data.no_hp.trim();
+  const email = data.email.trim();
+  const alamat = data.alamat.trim();
+  const kota = data.kota.trim();
 
-  if (error) {
-    return { ok: false, pesan: error.message };
+  if (!nama || !noHp || !email || !alamat || !kota || data.items.length === 0) {
+    return { ok: false, pesan: "Data belum lengkap atau tidak valid. Periksa kembali formulir." };
   }
 
-  return { ok: true, id_penjualan: String(id) };
+  // 1. Cek pelanggan berdasarkan no_hp; jika belum ada, buat baru
+  let idPelanggan: string | null = null;
+  const { data: existingPelanggan } = await supabase
+    .from("pelanggan")
+    .select("*")
+    .eq("no_hp", noHp)
+    .maybeSingle();
+
+  if (existingPelanggan) {
+    const row = existingPelanggan as Record<string, unknown>;
+    idPelanggan = (row.id_pelanggan as string) ?? (row.id as string);
+  } else {
+    const kodePelanggan = `PLG${Date.now().toString().slice(-6)}`;
+    const { data: insertedPelanggan, error: errPelanggan } = await supabase
+      .from("pelanggan")
+      .insert({
+        id_pelanggan: kodePelanggan,
+        nama_pelanggan: nama,
+        no_hp: noHp,
+        email,
+        alamat,
+        kota,
+      })
+      .select()
+      .single();
+
+    if (errPelanggan) {
+      return { ok: false, pesan: `Gagal menyimpan pelanggan: ${errPelanggan.message}` };
+    }
+    const row = insertedPelanggan as Record<string, unknown>;
+    idPelanggan = (row.id_pelanggan as string) ?? (row.id as string) ?? kodePelanggan;
+  }
+
+  // 2. Insert ke tabel penjualan
+  const totalBelanja = data.items.reduce((acc, item) => acc + item.harga_jual * item.jumlah, 0);
+  const idPenjualan = `PJL${Date.now().toString().slice(-6)}`;
+
+  const payloadPenjualan: Record<string, unknown> = {
+    id_penjualan: idPenjualan,
+    id_pelanggan: idPelanggan,
+    id_cabang: data.id_cabang,
+    kanal: "Online",
+    metode_pembayaran: data.metode,
+    status: "Baru",
+    total: totalBelanja,
+  };
+  if (data.jasa_instalasi.length > 0) {
+    payloadPenjualan.jasa_instalasi = data.jasa_instalasi.join(", ");
+  }
+
+  const { error: errPenjualan } = await supabase.from("penjualan").insert(payloadPenjualan);
+  if (errPenjualan) {
+    return { ok: false, pesan: `Gagal membuat pesanan: ${errPenjualan.message}` };
+  }
+
+  // 3. Insert ke tabel detail_penjualan
+  const detailRows = data.items.map((item, idx) => ({
+    id_detail_penjualan: `DTL${Date.now().toString().slice(-5)}${idx + 1}`,
+    id_penjualan: idPenjualan,
+    id_produk: item.id_produk,
+    jumlah: item.jumlah,
+    harga_satuan: item.harga_jual,
+    subtotal: item.harga_jual * item.jumlah,
+  }));
+
+  const { error: errDetail } = await supabase.from("detail_penjualan").insert(detailRows);
+  if (errDetail) {
+    return { ok: false, pesan: `Gagal menyimpan detail pesanan: ${errDetail.message}` };
+  }
+
+  return { ok: true, id_penjualan: idPenjualan };
 }
 
 function KeranjangPage() {
   const { items, total, setJumlah, remove, clear } = useCart();
   const { data: cabang } = useQuery(cabangQuery);
   const navigate = useNavigate();
-  const pesanan = useMutation({ mutationFn: kirimPesananRpc });
+  const pesanan = useMutation({ mutationFn: simpanPesananLangsung });
   const loading = pesanan.isPending;
   const [jasaInstalasi, setJasaInstalasi] = useState<JasaInstalasi[]>([]);
   const [form, setForm] = useState({
@@ -96,7 +160,11 @@ function KeranjangPage() {
       const res = await pesanan.mutateAsync({
         ...form,
         jasa_instalasi: jasaInstalasi,
-        items: items.map((i) => ({ id_produk: i.id_produk, jumlah: i.jumlah })),
+        items: items.map((i) => ({
+          id_produk: i.id_produk,
+          jumlah: i.jumlah,
+          harga_jual: i.harga_jual,
+        })),
       });
       if (!res.ok) {
         toast.error(res.pesan);
