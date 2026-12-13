@@ -35,7 +35,7 @@ export const Route = createFileRoute("/keranjang")({
 
 const METODE = ["Transfer Bank", "QRIS", "Kartu Kredit", "Debit"] as const;
 
-type CheckoutInput = {
+type CheckoutPayload = {
   nama: string;
   no_hp: string;
   email: string;
@@ -44,98 +44,37 @@ type CheckoutInput = {
   id_cabang: string;
   metode: (typeof METODE)[number];
   jasa_instalasi: JasaInstalasi[];
-  items: { id_produk: string; jumlah: number; harga_jual: number }[];
+  items: { id_produk: string; jumlah: number }[];
 };
 
-async function simpanPesananLangsung(data: CheckoutInput): Promise<
+async function kirimPesananRpc(data: CheckoutPayload): Promise<
   | { ok: true; id_penjualan: string }
   | { ok: false; pesan: string }
 > {
-  const nama = data.nama.trim();
-  const noHp = data.no_hp.trim();
-  const email = data.email.trim();
-  const alamat = data.alamat.trim();
-  const kota = data.kota.trim();
-
-  if (!nama || !noHp || !email || !alamat || !kota || data.items.length === 0) {
-    return { ok: false, pesan: "Data belum lengkap atau tidak valid. Periksa kembali formulir." };
-  }
-
-  let idPelanggan: string | null = null;
-
-  const { data: existingPelanggan } = await supabase
-    .from("pelanggan")
-    .select("*")
-    .eq("no_hp", noHp)
-    .maybeSingle();
-
-  if (existingPelanggan) {
-    idPelanggan =
-      (existingPelanggan as Record<string, unknown>).id_pelanggan as string ??
-      (existingPelanggan as Record<string, unknown>).id as string;
-  } else {
-    const kodePelanggan = `PLG-${Date.now().toString().slice(-6)}`;
-    const { data: insertedPelanggan, error: errPelanggan } = await supabase
-      .from("pelanggan")
-      .insert({
-        id_pelanggan: kodePelanggan,
-        nama_pelanggan: nama,
-        no_hp: noHp,
-        email,
-        alamat,
-        kota,
-      })
-      .select()
-      .single();
-
-    if (errPelanggan) {
-      return { ok: false, pesan: `Gagal menyimpan pelanggan: ${errPelanggan.message}` };
-    }
-    idPelanggan =
-      (insertedPelanggan as Record<string, unknown>).id_pelanggan as string ??
-      (insertedPelanggan as Record<string, unknown>).id as string ??
-      kodePelanggan;
-  }
-
-  const totalBelanja = data.items.reduce((acc, item) => acc + item.harga_jual * item.jumlah, 0);
-  const idPenjualan = `INV-${Date.now().toString().slice(-8)}`;
-
-  const { error: errPenjualan } = await supabase.from("penjualan").insert({
-    id_penjualan: idPenjualan,
-    id_pelanggan: idPelanggan,
-    id_cabang: data.id_cabang,
-    metode_pembayaran: data.metode,
-    jasa_instalasi: data.jasa_instalasi.length > 0 ? data.jasa_instalasi.join(", ") : null,
-    total_harga: totalBelanja,
-    status: "Baru",
+  const { data: id, error } = await supabase.rpc("buat_penjualan_dengan_instalasi", {
+    p_nama: data.nama.trim(),
+    p_no_hp: data.no_hp.trim(),
+    p_email: data.email.trim(),
+    p_alamat: data.alamat.trim(),
+    p_kota: data.kota.trim(),
+    p_id_cabang: data.id_cabang,
+    p_metode: data.metode,
+    p_items: data.items,
+    p_jasa_instalasi: data.jasa_instalasi,
   });
 
-  if (errPenjualan) {
-    return { ok: false, pesan: `Gagal membuat pesanan: ${errPenjualan.message}` };
+  if (error) {
+    return { ok: false, pesan: error.message };
   }
 
-  const detailRows = data.items.map((item) => ({
-    id_penjualan: idPenjualan,
-    id_produk: item.id_produk,
-    jumlah: item.jumlah,
-    harga_satuan: item.harga_jual,
-    subtotal: item.harga_jual * item.jumlah,
-  }));
-
-  const { error: errDetail } = await supabase.from("detail_penjualan").insert(detailRows);
-
-  if (errDetail) {
-    return { ok: false, pesan: `Gagal menyimpan detail pesanan: ${errDetail.message}` };
-  }
-
-  return { ok: true, id_penjualan: idPenjualan };
+  return { ok: true, id_penjualan: String(id) };
 }
 
 function KeranjangPage() {
   const { items, total, setJumlah, remove, clear } = useCart();
   const { data: cabang } = useQuery(cabangQuery);
   const navigate = useNavigate();
-  const pesanan = useMutation({ mutationFn: simpanPesananLangsung });
+  const pesanan = useMutation({ mutationFn: kirimPesananRpc });
   const loading = pesanan.isPending;
   const [jasaInstalasi, setJasaInstalasi] = useState<JasaInstalasi[]>([]);
   const [form, setForm] = useState({
@@ -157,11 +96,7 @@ function KeranjangPage() {
       const res = await pesanan.mutateAsync({
         ...form,
         jasa_instalasi: jasaInstalasi,
-        items: items.map((i) => ({
-          id_produk: i.id_produk,
-          jumlah: i.jumlah,
-          harga_jual: i.harga_jual,
-        })),
+        items: items.map((i) => ({ id_produk: i.id_produk, jumlah: i.jumlah })),
       });
       if (!res.ok) {
         toast.error(res.pesan);
