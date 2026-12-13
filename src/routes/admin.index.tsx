@@ -7,6 +7,16 @@ import { IdChip } from "@/components/site/IdChip";
 import { formatAngka, formatRupiah } from "@/lib/format";
 
 export const Route = createFileRoute("/admin/")({
+  head: () => ({
+    meta: [
+      { title: "Ringkasan Bisnis — Admin Nusa Elektronika" },
+      { name: "description", content: "Ringkasan omzet, transaksi, produk terlaris, dan stok cabang Nusa Elektronika." },
+      { property: "og:title", content: "Ringkasan Bisnis — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Ringkasan omzet, transaksi, produk terlaris, dan stok cabang Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Dashboard,
 });
 

@@ -14,6 +14,16 @@ import { TombolEkspor } from "@/components/admin/TombolEkspor";
 import { laporanStok } from "@/lib/laporan-excel";
 
 export const Route = createFileRoute("/admin/stok")({
+  head: () => ({
+    meta: [
+      { title: "Stok Cabang — Admin Nusa Elektronika" },
+      { name: "description", content: "Kelola stok produk per cabang Nusa Elektronika." },
+      { property: "og:title", content: "Stok Cabang — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Kelola stok produk per cabang Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: StokAdmin,
 });
 

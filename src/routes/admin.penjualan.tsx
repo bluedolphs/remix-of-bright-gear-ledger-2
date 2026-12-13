@@ -11,7 +11,17 @@ import { TombolEkspor } from "@/components/admin/TombolEkspor";
 import { laporanPenjualan, type TransaksiPenjualan } from "@/lib/laporan-excel";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
-export const Route = createFileRoute("/admin/penjualan")({ component: Page });
+export const Route = createFileRoute("/admin/penjualan")({
+  head: () => ({
+    meta: [
+      { title: "Penjualan — Admin Nusa Elektronika" },
+      { name: "description", content: "Kelola transaksi penjualan dan ekspor laporan Nusa Elektronika." },
+      { property: "og:title", content: "Penjualan — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Kelola transaksi penjualan dan ekspor laporan Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }), component: Page });
 
 async function eksporPenjualan() {
   const [t, c, b, p] = await Promise.all([

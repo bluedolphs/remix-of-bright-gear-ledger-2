@@ -18,6 +18,16 @@ import { IdChip } from "@/components/site/IdChip";
 import { formatRupiah } from "@/lib/format";
 
 export const Route = createFileRoute("/admin/produk")({
+  head: () => ({
+    meta: [
+      { title: "Kelola Produk — Admin Nusa Elektronika" },
+      { name: "description", content: "Kelola katalog, harga, dan ketersediaan produk Nusa Elektronika." },
+      { property: "og:title", content: "Kelola Produk — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Kelola katalog, harga, dan ketersediaan produk Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: ProdukAdmin,
 });
 

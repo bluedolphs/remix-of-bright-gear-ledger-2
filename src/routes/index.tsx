@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, Database, MapPin, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Database, MapPin, ShieldCheck, Truck, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { ProductCard } from "@/components/site/ProductCard";
@@ -87,6 +87,19 @@ function Index() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="mt-16 border-y bg-secondary">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="eyebrow">Layanan rumah</p>
+            <h2 className="mt-2 text-3xl font-extrabold">Jasa instalasi</h2>
+            <p className="mt-3 max-w-xl text-muted-foreground">Pemasangan AC, TV, dan mesin cuci. Konsultasikan kebutuhan pemasangan dan jadwal dengan cabang pilihan Anda.</p>
+          </div>
+          <Button asChild size="lg" className="shrink-0">
+            <Link to="/instalasi"><Wrench /> Lihat jasa instalasi <ArrowRight /></Link>
+          </Button>
         </div>
       </section>
 

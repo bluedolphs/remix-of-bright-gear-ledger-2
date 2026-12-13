@@ -6,7 +6,17 @@ import { useAdminQuery } from "@/components/admin/useAdmin";
 import { IdChip } from "@/components/site/IdChip";
 import { formatRupiah } from "@/lib/format";
 
-export const Route = createFileRoute("/admin/pelanggan")({ component: Page });
+export const Route = createFileRoute("/admin/pelanggan")({
+  head: () => ({
+    meta: [
+      { title: "Pelanggan — Admin Nusa Elektronika" },
+      { name: "description", content: "Data pelanggan dan riwayat belanja Nusa Elektronika." },
+      { property: "og:title", content: "Pelanggan — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Data pelanggan dan riwayat belanja Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }), component: Page });
 
 function Page() {
   const q = useAdminQuery(["admin-pelanggan"], async () => {

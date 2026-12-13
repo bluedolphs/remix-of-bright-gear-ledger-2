@@ -17,7 +17,17 @@ import { formatRupiah, formatTanggal } from "@/lib/format";
 import { TombolEkspor } from "@/components/admin/TombolEkspor";
 import { laporanPembelian, type TransaksiPembelian } from "@/lib/laporan-excel";
 
-export const Route = createFileRoute("/admin/pembelian")({ component: Page });
+export const Route = createFileRoute("/admin/pembelian")({
+  head: () => ({
+    meta: [
+      { title: "Pembelian — Admin Nusa Elektronika" },
+      { name: "description", content: "Kelola pembelian barang ke supplier dan ekspor laporan Nusa Elektronika." },
+      { property: "og:title", content: "Pembelian — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Kelola pembelian barang ke supplier dan ekspor laporan Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }), component: Page });
 
 type Item = { id_produk: string; jumlah: number };
 type Form = { id_supplier: string; id_cabang: string; id_karyawan: string; items: Item[] };

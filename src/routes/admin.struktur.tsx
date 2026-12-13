@@ -3,7 +3,17 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { IdChip } from "@/components/site/IdChip";
 import { ID_FORMAT } from "@/lib/id-format";
 
-export const Route = createFileRoute("/admin/struktur")({ component: Page });
+export const Route = createFileRoute("/admin/struktur")({
+  head: () => ({
+    meta: [
+      { title: "Struktur Database — Admin Nusa Elektronika" },
+      { name: "description", content: "Struktur tabel dan relasi data Nusa Elektronika." },
+      { property: "og:title", content: "Struktur Database — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Struktur tabel dan relasi data Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }), component: Page });
 
 const RELASI: Record<string, string> = {
   produk: "id_kategori → kategori, id_merek → merek",

@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 const NAV = [
   { to: "/produk", label: "Semua Produk" },
   { to: "/cabang", label: "Cabang Toko" },
+  { to: "/instalasi", label: "Jasa Instalasi" },
 ] as const;
 
 export function SiteLayout({ children }: { children: ReactNode }) {
@@ -17,18 +18,18 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <div className="bg-ink text-ink-foreground">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-xs">
-          <span className="font-mono text-ink-muted">Prototype tugas basis data · data contoh</span>
+          <span className="text-ink-muted">Elektronik & jasa instalasi</span>
           <span className="hidden text-ink-muted sm:inline">Gratis ongkir & pasang untuk area Surabaya</span>
         </div>
       </div>
       <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 lg:gap-6">
           <Link to="/" className="flex items-center gap-2">
             <span className="grid size-9 place-items-center rounded-md bg-primary font-display text-lg font-black text-primary-foreground">
               N
             </span>
             <span className="leading-none">
-              <span className="block font-display text-lg font-extrabold tracking-tight">Nusa Elektronika</span>
+              <span className="block font-display text-base font-extrabold sm:text-lg">Nusa Elektronika</span>
               <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                 sejak 1978
               </span>
@@ -68,6 +69,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </div>
+        <nav aria-label="Menu seluler" className="flex gap-4 overflow-x-auto border-t px-4 py-2 md:hidden">
+          {NAV.map((n) => (
+            <Link key={n.to} to={n.to} className="shrink-0 text-sm font-medium text-muted-foreground" activeProps={{ className: "text-primary" }}>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
       </header>
 
       <main className="flex-1">{children}</main>
@@ -78,8 +86,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <div>
             <p className="font-display text-xl font-extrabold">Nusa Elektronika</p>
             <p className="mt-2 max-w-xs text-sm text-ink-muted">
-              Prototype toko elektronik yang terhubung langsung ke database. Setiap angka dan ID di halaman ini
-              diambil dari tabel yang sama dengan file SQL.
+              Pilihan elektronik untuk rumah dan kebutuhan sehari-hari, lengkap dengan layanan instalasi melalui cabang toko.
             </p>
           </div>
           <div className="text-sm">
@@ -88,6 +95,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               <li><Link to="/produk" className="hover:text-primary">Semua produk</Link></li>
               <li><Link to="/keranjang" className="hover:text-primary">Keranjang</Link></li>
               <li><Link to="/cabang" className="hover:text-primary">Cabang toko</Link></li>
+              <li><Link to="/instalasi" className="hover:text-primary">Jasa instalasi</Link></li>
             </ul>
           </div>
           <div className="text-sm">

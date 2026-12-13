@@ -6,7 +6,17 @@ import { useAdminQuery } from "@/components/admin/useAdmin";
 import { IdChip } from "@/components/site/IdChip";
 import { formatRupiah } from "@/lib/format";
 
-export const Route = createFileRoute("/admin/karyawan")({ component: Page });
+export const Route = createFileRoute("/admin/karyawan")({
+  head: () => ({
+    meta: [
+      { title: "Karyawan — Admin Nusa Elektronika" },
+      { name: "description", content: "Laporan kinerja dan penjualan karyawan Nusa Elektronika." },
+      { property: "og:title", content: "Karyawan — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Laporan kinerja dan penjualan karyawan Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }), component: Page });
 
 function Page() {
   const q = useAdminQuery(["v_kinerja_karyawan"], async () => {

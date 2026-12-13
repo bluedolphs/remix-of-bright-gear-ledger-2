@@ -7,3 +7,5 @@
 - [x] Ekspor Excel laporan penjualan, stok, pembelian
 - [x] Database Microsoft Access (.accdb) sama dengan prototype
 - [x] Tambahkan master tax dan relasi PPN pada salinan Excel kiriman; periksa rumus dan data asli.
+- [x] Tambahkan halaman jasa instalasi dan akses dari beranda serta menu website.
+- [x] Hapus tulisan prototype, tugas basis data, dan data contoh; periksa tampilan dan navigasi.

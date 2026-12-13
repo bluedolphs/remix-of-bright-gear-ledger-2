@@ -6,7 +6,17 @@ import { useAdminQuery } from "@/components/admin/useAdmin";
 import { IdChip } from "@/components/site/IdChip";
 import { formatRupiah } from "@/lib/format";
 
-export const Route = createFileRoute("/admin/supplier")({ component: Page });
+export const Route = createFileRoute("/admin/supplier")({
+  head: () => ({
+    meta: [
+      { title: "Supplier — Admin Nusa Elektronika" },
+      { name: "description", content: "Data supplier dan ringkasan pembelian Nusa Elektronika." },
+      { property: "og:title", content: "Supplier — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Data supplier dan ringkasan pembelian Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }), component: Page });
 
 function Page() {
   const q = useAdminQuery(["v_pembelian_per_supplier"], async () => {

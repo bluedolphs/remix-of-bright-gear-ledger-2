@@ -5,7 +5,17 @@ import { useAdminQuery } from "@/components/admin/useAdmin";
 import { IdChip } from "@/components/site/IdChip";
 import { LAPORAN, type Laporan } from "@/lib/laporan";
 
-export const Route = createFileRoute("/admin/query")({ component: Page });
+export const Route = createFileRoute("/admin/query")({
+  head: () => ({
+    meta: [
+      { title: "Query Laporan — Admin Nusa Elektronika" },
+      { name: "description", content: "Hasil query laporan bisnis Nusa Elektronika." },
+      { property: "og:title", content: "Query Laporan — Admin Nusa Elektronika" },
+      { property: "og:description", content: "Hasil query laporan bisnis Nusa Elektronika." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }), component: Page });
 
 function Hasil({ l }: { l: Laporan }) {
   const q = useAdminQuery([l.view, "query-page"], async () => {
