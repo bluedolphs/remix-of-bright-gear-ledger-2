@@ -104,12 +104,10 @@ async function simpanPesananLangsung(data: CheckoutInput): Promise<
     id_cabang: data.id_cabang,
     kanal: "Online",
     metode_pembayaran: data.metode,
-    status: "Baru",
+    status: "Diproses",
     total: totalBelanja,
+    jasa_instalasi: data.jasa_instalasi,
   };
-  if (data.jasa_instalasi.length > 0) {
-    payloadPenjualan.jasa_instalasi = data.jasa_instalasi.join(", ");
-  }
 
   const { error: errPenjualan } = await supabase.from("penjualan").insert(payloadPenjualan);
   if (errPenjualan) {
